@@ -20,7 +20,7 @@ The system combines **Large Language Models (LLMs)**, **LangGraph orchestration*
 | CLI | Typer / Rich | Command-line interface |
 | Web | FastAPI / Streamlit | Future web interface |
 | Containerization | Docker | Application packaging |
-| Version Control | Git / GitHub | Source code management |
+| Version Control<br/> | Git / GitHub | Source code management |
 
 ## System Architecture
 
@@ -42,6 +42,19 @@ flowchart TD
     K["LangGraph"] -.-> B
     K -.-> F
     K -.-> G
+```
 
+## Development Quality Checks
 
+The project uses the following tools to ensure code quality:
+
+- **Ruff**: Python linting and code formatting.
+- **Pytest**: Automated unit testing.
+
+### Validation commands
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
 
