@@ -12,9 +12,19 @@ from ai_documentation_agent.state import AgentState
         (False, "rejected"),
     ],
 )
-def test_human_approval(decision: bool, expected_status: str):
+def test_human_approval(
+    tmp_path,
+    decision: bool,
+    expected_status: str,
+):
+    # Arrange
+    (tmp_path / "README.md").write_text(
+        "# Test project",
+        encoding="utf-8",
+    )
+
     initial_state: AgentState = {
-        "repository_location": "./my-project",
+        "repository_location": str(tmp_path),
         "source_type": "local",
         "files": [],
         "project_summary": None,
@@ -29,17 +39,21 @@ def test_human_approval(decision: bool, expected_status: str):
 
     config = {
         "configurable": {
-            "thread_id": "approval-test-001",
+            "thread_id": f"approval-test-{decision}",
         }
     }
 
+    # Act: execute until human interruption
     paused_result = graph.invoke(initial_state, config=config)
 
     assert "__interrupt__" in paused_result
 
+    # Resume after human decision
     final_result = graph.invoke(
         Command(resume={"approved": decision}),
         config=config,
     )
 
+    # Assert
     assert final_result["approval_status"] == expected_status
+    assert final_result["files"] == ["README.md"]

@@ -91,3 +91,36 @@ Set up the technical foundations of the agent and build an initial LangGraph wor
 ### Current Limitations
 
 Repository file scanning, project analysis, and GitHub API integration have not yet been implemented. The current implementation provides a functional foundation for workflow orchestration.
+
+## Module 02 — Repository Scanner
+
+### Objective
+
+Implement a local repository scanner capable of exploring a software project, identifying relevant files, and providing repository information to the LangGraph workflow.
+
+### Implemented Features
+
+- **Recursive Scanning**: Explore repository directories using Python `os.walk()`.
+- **Directory Exclusion**: Ignore predefined directories such as `.git`, `.venv`, `__pycache__`, `node_modules`, `dist`, and `build`.
+- **File Exclusion**: Ignore predefined files and extensions such as `.DS_Store`, `.pyc`, `.log`, and `.tmp`.
+- **Relative Paths**: Return normalized relative file paths.
+- **README Detection**: Detect README files regardless of filename capitalization.
+- **Repository Validation**: Check whether the repository path exists and is a directory.
+- **LangGraph Integration**: Connect the scanner to the workflow through a dedicated node and update `AgentState`.
+
+### Workflow Integration
+
+The repository scanning node is executed after repository input validation.
+
+The scanner returns the discovered file paths, which are stored in the shared `AgentState` and passed to subsequent workflow nodes.
+
+### Testing and Code Quality
+
+- Pytest: 17 tests passed.
+- Ruff: All code quality checks passed.
+- Ruff Format: All files passed formatting checks.
+- Repository scanning, exclusion rules, node execution, graph integration, and human approval tested.
+
+### Current Limitations
+
+The scanner currently supports local repositories. GitHub repository scanning, advanced filesystem error handling, and configurable exclusion rules have not yet been implemented.

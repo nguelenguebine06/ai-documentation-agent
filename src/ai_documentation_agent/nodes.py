@@ -1,5 +1,6 @@
 from langgraph.types import interrupt
 
+from ai_documentation_agent.repository import scan_repository
 from ai_documentation_agent.state import AgentState
 
 
@@ -52,3 +53,15 @@ def request_approval(state: AgentState) -> dict[str, str]:
     approval_status = "approved" if decision["approved"] else "rejected"
 
     return {"approval_status": approval_status}
+
+
+def scan_repository_node(state: AgentState) -> dict:
+    """Scan the local repository and update the shared state."""
+
+    files = scan_repository(state["repository_location"])
+
+    return {
+        "files": files,
+        "scan_status": "completed",
+        "error_message": None,
+    }
