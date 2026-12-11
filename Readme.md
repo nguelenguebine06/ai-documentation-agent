@@ -57,4 +57,37 @@ The project uses the following tools to ensure code quality:
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
+```
+## Module 01 — Foundations and LangGraph Orchestration
 
+### Objective
+
+Set up the technical foundations of the agent and build an initial LangGraph workflow integrating state management, conditional routing, and human intervention.
+
+### Implemented Architecture
+
+- **AgentState**: Centralized structure containing the data shared between workflow steps.
+- **Nodes**: Functions responsible for executing individual tasks.
+- **Conditional Edges**: Route the workflow according to the repository preparation result.
+- **Human-in-the-Loop (HITL)**: Interrupt the workflow to request human approval.
+- **Checkpointer**: Saves the execution state to support workflow resumption.
+- **Thread ID**: Identifies a specific execution and allows it to be resumed after an interruption.
+
+### Workflow Execution
+
+1. Prepare and validate repository information.
+2. Check the preparation result.
+3. Route execution to the success or error branch.
+4. Request human approval if preparation succeeds.
+5. Resume execution after approval or rejection.
+
+### Testing and Code Quality
+
+- Pytest: 8 tests passed.
+- Ruff: All code quality checks passed.
+- Ruff Format: All files passed formatting checks.
+- Human approval interruption and resumption successfully tested.
+
+### Current Limitations
+
+Repository file scanning, project analysis, and GitHub API integration have not yet been implemented. The current implementation provides a functional foundation for workflow orchestration.

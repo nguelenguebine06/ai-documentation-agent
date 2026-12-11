@@ -1,0 +1,54 @@
+from langgraph.types import interrupt
+
+from ai_documentation_agent.state import AgentState
+
+
+def prepare_scan(state: AgentState) -> dict[str, str | None]:
+    if not state["repository_location"].strip():
+        return {
+            "scan_status": "error",
+            "error_message": "Repository location cannot be empty.",
+        }
+
+    if state["source_type"] not in {"local", "github"}:
+        return {
+            "scan_status": "error",
+            "error_message": "Unsupported repository source.",
+        }
+
+    return {
+        "scan_status": "started",
+        "error_message": None,
+    }
+
+
+def mark_ready(state: AgentState) -> dict[str, str]:
+    return {"workflow_status": "ready_for_analysis"}
+
+
+def handle_scan_error(state: AgentState) -> dict[str, str]:
+    return {"workflow_status": "scan_failed"}
+
+
+def route_after_scan(state: AgentState) -> str:
+    if state["scan_status"] == "started":
+        return "success"
+
+    return "error"
+
+
+def request_approval(state: AgentState) -> dict[str, str]:
+    decision = interrupt(
+        {
+            "action": "github_workflow_execution",
+            "repository": state["repository_location"],
+            "question": "Do you approve this action?",
+        }
+    )
+
+    if not isinstance(decision, dict) or not isinstance(decision.get("approved"), bool):
+        raise ValueError("A valid human approval decision is required.")
+
+    approval_status = "approved" if decision["approved"] else "rejected"
+
+    return {"approval_status": approval_status}
