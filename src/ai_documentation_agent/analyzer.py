@@ -123,3 +123,57 @@ def analyze_technologies(
                 )
 
     return results
+
+
+def analyze_tools(repository_path: str | Path) -> dict:
+    """Analyze the tools used in the repository."""
+
+    repository_path = Path(repository_path)
+
+    docker_path = repository_path / "Dockerfile"
+    workflow_path = repository_path / ".github" / "workflows"
+
+    yml_files = list(workflow_path.glob("*.yml"))
+    yaml_files = list(workflow_path.glob("*.yaml"))
+
+    workflow_files = yml_files + yaml_files
+
+    pyproject_path = repository_path / "pyproject.toml"
+    ruff_path = repository_path / "ruff.toml"
+    dot_ruff_path = repository_path / ".ruff.toml"
+    pytest_path = repository_path / "pytest.ini"
+
+    results = {
+        "containerization": [],
+        "ci_cd": [],
+        "code_quality": [],
+        "testing": [],
+    }
+
+    if workflow_files:
+        results["ci_cd"].append("GitHub Actions")
+
+    if docker_path.is_file():
+        results["containerization"].append("Docker")
+
+    if pyproject_path.is_file():
+        with open(pyproject_path, "rb") as file:
+            data = tomllib.load(file)
+
+        tool_config = data.get("tool", {})
+
+        if "ruff" in tool_config:
+            results["code_quality"].append("Ruff")
+
+        if "ini_options" in tool_config.get("pytest", {}):
+            results["testing"].append("Pytest")
+
+    if ruff_path.is_file() or dot_ruff_path.is_file():
+        if "Ruff" not in results["code_quality"]:
+            results["code_quality"].append("Ruff")
+
+    if pytest_path.is_file():
+        if "Pytest" not in results["testing"]:
+            results["testing"].append("Pytest")
+
+    return results

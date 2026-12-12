@@ -3,6 +3,7 @@ from ai_documentation_agent.analyzer import (
     analyze_languages,
     analyze_requirements,
     analyze_technologies,
+    analyze_tools,
     detect_project_dependencies,
 )
 
@@ -270,4 +271,121 @@ def test_analyze_technologies_empty_dependencies():
     assert result == {
         "production": [],
         "development": [],
+    }
+
+
+def test_analyze_tools_detects_docker(tmp_path):
+    dockerfile = tmp_path / "Dockerfile"
+    dockerfile.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result["containerization"] == ["Docker"]
+
+
+def test_analyze_tools_detects_github_actions(tmp_path):
+    github_actions = tmp_path / ".github" / "workflows"
+    github_actions.mkdir(parents=True)
+
+    ci_yml = github_actions / "ci.yml"
+    ci_yml.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result["ci_cd"] == ["GitHub Actions"]
+
+
+def test_analyze_tolls_detects_github_actions_yaml(tmp_path):
+    github_actions = tmp_path / ".github" / "workflows"
+    github_actions.mkdir(parents=True)
+
+    ci_yaml = github_actions / "ci.yaml"
+    ci_yaml.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result["ci_cd"] == ["GitHub Actions"]
+
+
+def test_analyze_tools_detects_ruff_in_pyproject(tmp_path):
+    pyproject_path = tmp_path / "pyproject.toml"
+    pyproject_path.write_text("[tool.ruff]\nline-length = 88\n", encoding="utf-8")
+
+    result = analyze_tools(tmp_path)
+
+    assert result["code_quality"] == ["Ruff"]
+
+
+def test_analyze_tools_detects_ruff_toml(tmp_path):
+    ruff_toml_path = tmp_path / "ruff.toml"
+    ruff_toml_path.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result["code_quality"] == ["Ruff"]
+
+
+def test_analyze_tools_detects_dot_ruff_toml(tmp_path):
+    ruff_dot_toml_path = tmp_path / ".ruff.toml"
+    ruff_dot_toml_path.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result["code_quality"] == ["Ruff"]
+
+
+def test_analyze_tools_detects_pytest_ini(tmp_path):
+    pytest_path = tmp_path / "pytest.ini"
+    pytest_path.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result["testing"] == ["Pytest"]
+
+
+def test_analyze_tools_detects_pytest_in_pyproject(tmp_path):
+    pyproject_path = tmp_path / "pyproject.toml"
+    pyproject_path.write_text(
+        '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n', encoding="utf-8"
+    )
+
+    result = analyze_tools(tmp_path)
+
+    assert result["testing"] == ["Pytest"]
+
+
+def test_analyze_tools_detects_all_tools(tmp_path):
+    dockerfile = tmp_path / "Dockerfile"
+    dockerfile.touch()
+
+    pyproject_path = tmp_path / "pyproject.toml"
+    pyproject_path.write_text(
+        """[tool.ruff]
+    line-length = 88
+
+    [tool.pytest.ini_options]
+    testpaths = ["tests"]
+    """,
+        encoding="utf-8",
+    )
+
+    ruff_toml_path = tmp_path / "ruff.toml"
+    ruff_toml_path.touch()
+
+    pytest_path = tmp_path / "pytest.ini"
+    pytest_path.touch()
+
+    github_actions = tmp_path / ".github" / "workflows"
+    github_actions.mkdir(parents=True)
+
+    ci_yml = github_actions / "ci.yml"
+    ci_yml.touch()
+
+    result = analyze_tools(tmp_path)
+
+    assert result == {
+        "containerization": ["Docker"],
+        "ci_cd": ["GitHub Actions"],
+        "code_quality": ["Ruff"],
+        "testing": ["Pytest"],
     }

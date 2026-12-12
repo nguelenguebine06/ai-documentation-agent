@@ -213,3 +213,23 @@ The project analyzer identifies recognized technologies based on the dependencie
 - 4 dedicated tests added.
 - All 34 project tests passing.
 - Ruff checks and formatting validated.
+
+### Development Tools Detection
+
+The project analyzer detects development tools based on repository configuration files.
+
+**Supported tools:**
+- Docker: `Dockerfile`
+- GitHub Actions: `.github/workflows/*.yml` and `*.yaml`
+- Ruff: `pyproject.toml`, `ruff.toml`, `.ruff.toml`
+- Pytest: `pytest.ini` and `[tool.pytest.ini_options]` in `pyproject.toml`
+
+**Implemented features:**
+- Detect tools from multiple configuration sources.
+- Avoid duplicate tool entries.
+- Group tools by category: containerization, CI/CD, code quality, and testing.
+
+**Validation:**
+- Dedicated unit tests added.
+- All 43 project tests passing.
+- Ruff checks and formatting validated.
