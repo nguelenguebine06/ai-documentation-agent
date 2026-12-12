@@ -1,4 +1,9 @@
-from ai_documentation_agent.analyzer import analyze_languages
+from ai_documentation_agent.analyzer import (
+    analyze_dependencies,
+    analyze_languages,
+    analyze_requirements,
+    detect_project_dependencies,
+)
 
 
 def test_analyze_languages_counts_files():
@@ -41,4 +46,159 @@ def test_analyze_python_primary_extensions():
     assert result == {
         "languages": {"Python": 2, "JavaScript": 1},
         "primary_language": "Python",
+    }
+
+
+def test_analyze_dependencies(tmp_path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        """
+[project]
+dependencies = ["langgraph>=1.3.2"]
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.7"]
+""",
+        encoding="utf-8",
+    )
+
+    result = analyze_dependencies(tmp_path)
+
+    assert result == {
+        "production": ["langgraph>=1.3.2"],
+        "development": ["pytest>=9.2.0", "ruff>=0.17.7"],
+    }
+
+
+def test_analyze_dependencies_without_dev_group(tmp_path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        """
+[project]
+dependencies = ["langgraph>=1.3.2"]
+""",
+        encoding="utf-8",
+    )
+
+    result = analyze_dependencies(tmp_path)
+
+    assert result == {
+        "production": ["langgraph>=1.3.2"],
+        "development": [],
+    }
+
+
+def test_analyze_dependencies_without_dependencies(tmp_path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        """
+[project]
+name = "test-project"
+version = "0.1.0"
+""",
+        encoding="utf-8",
+    )
+
+    result = analyze_dependencies(tmp_path)
+
+    assert result == {
+        "production": [],
+        "development": [],
+    }
+
+
+def test_analyze_requirements(tmp_path):
+    requirements = tmp_path / "requirements.txt"
+    requirements.write_text(
+        """
+# Main dependencies
+
+langgraph>=1.3.2
+pytest
+ruff==0.17.7
+""",
+        encoding="utf-8",
+    )
+
+    result = analyze_requirements(tmp_path)
+
+    assert result == [
+        "langgraph>=1.3.2",
+        "pytest",
+        "ruff==0.17.7",
+    ]
+
+
+def test_analyze_requirements_empty_file(tmp_path):
+    requirements = tmp_path / "requirements.txt"
+    requirements.write_text("", encoding="utf-8")
+
+    result = analyze_requirements(tmp_path)
+
+    assert result == []
+
+
+def test_analyze_requirements_only_comments(tmp_path):
+    requirements = tmp_path / "requirements.txt"
+    requirements.write_text(
+        "# Main dependencies\n\n# Development tools\n",
+        encoding="utf-8",
+    )
+
+    result = analyze_requirements(tmp_path)
+
+    assert result == []
+
+
+def test_detect_dependencies_prioritizes_pyproject(tmp_path):
+    requirements = tmp_path / "requirements.txt"
+    requirements.write_text(
+        """
+# Main dependencies
+
+langgraph>=1.3.2
+pytest
+ruff==0.17.7
+""",
+        encoding="utf-8",
+    )
+
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        """
+[project]
+dependencies = ["langgraph>=1.3.2"]
+""",
+        encoding="utf-8",
+    )
+
+    result = detect_project_dependencies(tmp_path)
+
+    assert result == {
+        "production": ["langgraph>=1.3.2"],
+        "development": [],
+    }
+
+
+def test_detect_dependencies_without_config_files(tmp_path):
+    result = detect_project_dependencies(tmp_path)
+
+    assert result == {
+        "production": [],
+        "development": [],
+    }
+
+
+def test_detect_dependencies_uses_requirements_when_pyproject_missing(tmp_path):
+    requirements = tmp_path / "requirements.txt"
+    requirements.write_text(
+        "langgraph>=1.3.2\npytest\n",
+        encoding="utf-8",
+    )
+
+    result = detect_project_dependencies(tmp_path)
+
+    assert result == {
+        "production": ["langgraph>=1.3.2", "pytest"],
+        "development": [],
     }

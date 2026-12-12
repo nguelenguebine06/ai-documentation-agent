@@ -161,3 +161,39 @@ The Project Analyzer is separated from the Repository Scanner to maintain the Si
 - Language detection relies exclusively on file extensions.
 - The analysis does not yet inspect source code.
 - Project dependencies and frameworks are not yet identified.
+
+
+### Step 2: Dependency Detection
+
+**Objective**
+
+Identify project dependencies from Python configuration files without executing the repository.
+
+**Implemented Features**
+
+- Read dependencies from `pyproject.toml` using `tomllib`.
+- Separate production and development dependencies.
+- Read dependencies from `requirements.txt`.
+- Ignore empty lines and comments.
+- Prioritize `pyproject.toml` when both files exist.
+- Fall back to `requirements.txt` when `pyproject.toml` is missing.
+- Return an empty dependency structure when neither file exists.
+
+**Architecture**
+
+- `analyze_dependencies()`: parses dependencies from `pyproject.toml`.
+- `analyze_requirements()`: extracts dependencies from `requirements.txt`.
+- `detect_project_dependencies()`: selects the available configuration file and returns a consistent result.
+
+**Testing and Code Quality**
+
+- 13 analyzer tests passed.
+- 30 tests passed across the entire project.
+- Ruff linting checks passed.
+- Ruff formatting checks passed.
+
+**Current Limitations**
+
+- Only `pyproject.toml` and `requirements.txt` are supported.
+- Requirements files are read as direct dependency lines; nested requirements and advanced pip directives are not yet resolved.
+- Dependency versions are preserved as declared, not resolved to installed versions.
