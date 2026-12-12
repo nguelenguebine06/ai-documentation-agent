@@ -197,3 +197,19 @@ Identify project dependencies from Python configuration files without executing 
 - Only `pyproject.toml` and `requirements.txt` are supported.
 - Requirements files are read as direct dependency lines; nested requirements and advanced pip directives are not yet resolved.
 - Dependency versions are preserved as declared, not resolved to installed versions.
+
+### Technology Identification
+
+The project analyzer identifies recognized technologies based on the dependencies declared in `pyproject.toml` or `requirements.txt`.
+
+**Implemented features:**
+- Extract package names from dependency specifications.
+- Match dependencies against a predefined technology registry.
+- Retrieve technology categories and purposes.
+- Separate production and development technologies.
+- Ignore dependencies that are not present in the registry.
+
+**Validation:**
+- 4 dedicated tests added.
+- All 34 project tests passing.
+- Ruff checks and formatting validated.

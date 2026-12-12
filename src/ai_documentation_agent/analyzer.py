@@ -1,5 +1,8 @@
+import re
 import tomllib
 from pathlib import Path
+
+from ai_documentation_agent.technology_registry import TECHNOLOGY_REGISTRY
 
 LANGUAGE_EXTENSIONS = {
     ".py": "Python",
@@ -90,3 +93,33 @@ def detect_project_dependencies(repository_path: str | Path) -> dict:
             "production": [],
             "development": [],
         }
+
+
+def analyze_technologies(
+    dependencies: dict[str, list[str]],
+) -> dict[str, list[dict[str, str]]]:
+    results = {
+        "production": [],
+        "development": [],
+    }
+
+    for category, packages in dependencies.items():
+        if category not in results:
+            continue
+        for dependency in packages:
+            package_name = (
+                re.split(r"[<>=!~;\[]", dependency, maxsplit=1)[0].strip().lower()
+            )
+
+            if package_name in TECHNOLOGY_REGISTRY:
+                technology_info = TECHNOLOGY_REGISTRY[package_name]
+
+                results[category].append(
+                    {
+                        "name": package_name,
+                        "category": technology_info["category"],
+                        "purpose": technology_info["purpose"],
+                    }
+                )
+
+    return results

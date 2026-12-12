@@ -2,6 +2,7 @@ from ai_documentation_agent.analyzer import (
     analyze_dependencies,
     analyze_languages,
     analyze_requirements,
+    analyze_technologies,
     detect_project_dependencies,
 )
 
@@ -200,5 +201,73 @@ def test_detect_dependencies_uses_requirements_when_pyproject_missing(tmp_path):
 
     assert result == {
         "production": ["langgraph>=1.3.2", "pytest"],
+        "development": [],
+    }
+
+
+def test_analyze_technologies():
+    dependencies = {
+        "production": ["fastapi", "pandas"],
+        "development": ["pytest"],
+    }
+
+    result = analyze_technologies(dependencies)
+
+    assert result["production"] == [
+        {
+            "name": "fastapi",
+            "category": "framework",
+            "purpose": "API development",
+        },
+        {
+            "name": "pandas",
+            "category": "library",
+            "purpose": "Data analysis",
+        },
+    ]
+
+    assert result["development"] == [
+        {
+            "name": "pytest",
+            "category": "testing_tool",
+            "purpose": "Automated testing",
+        }
+    ]
+
+
+def test_analyze_technologies_ignores_unknown_packages():
+    dependencies = {
+        "production": ["unknown-package"],
+        "development": ["pytest"],
+    }
+
+    result = analyze_technologies(dependencies)
+
+    assert result["production"] == []
+    assert len(result["development"]) == 1
+
+
+def test_analyze_technologies_with_versions():
+    dependencies = {
+        "production": ["langgraph>=1.3.2"],
+        "development": ["ruff==0.17.7"],
+    }
+
+    result = analyze_technologies(dependencies)
+
+    assert result["production"][0]["name"] == "langgraph"
+    assert result["development"][0]["name"] == "ruff"
+
+
+def test_analyze_technologies_empty_dependencies():
+    dependencies = {
+        "production": [],
+        "development": [],
+    }
+
+    result = analyze_technologies(dependencies)
+
+    assert result == {
+        "production": [],
         "development": [],
     }
