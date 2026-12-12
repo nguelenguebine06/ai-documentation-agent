@@ -124,3 +124,40 @@ The scanner returns the discovered file paths, which are stored in the shared `A
 ### Current Limitations
 
 The scanner currently supports local repositories. GitHub repository scanning, advanced filesystem error handling, and configurable exclusion rules have not yet been implemented.
+
+
+## Module 03 – Project Analyzer
+
+### Step 1: Programming Language Detection
+
+**Objective**
+
+Identify the programming languages used in a repository based on file extensions.
+
+**Implemented Features**
+
+- Language detection using file extensions.
+- File counting by programming language.
+- Identification of the primary language.
+- Ignoring unsupported file extensions.
+- Handling repositories with no recognized languages.
+
+**Architecture**
+
+The Project Analyzer is separated from the Repository Scanner to maintain the Single Responsibility Principle.
+
+- `repository.py`: scans the repository and collects relevant files.
+- `analyzer.py`: analyzes collected files and identifies programming languages.
+
+**Testing and Code Quality**
+
+- 21 tests passed across the entire project.
+- Ruff linting checks passed.
+- Ruff formatting checks passed.
+- Unit tests cover language counting, unsupported extensions, empty repositories and primary language detection.
+
+**Current Limitations**
+
+- Language detection relies exclusively on file extensions.
+- The analysis does not yet inspect source code.
+- Project dependencies and frameworks are not yet identified.
