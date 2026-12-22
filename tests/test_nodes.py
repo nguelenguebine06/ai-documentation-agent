@@ -1,5 +1,6 @@
 from ai_documentation_agent.nodes import (
     analyze_workflows_node,
+    discover_github_workflows_node,
     prepare_scan,
     scan_repository_node,
 )
@@ -90,3 +91,59 @@ jobs:
         "workflow_dispatch",
     ]
     assert result["workflow_metadata"][0]["jobs"][0]["commands"] == ["pytest"]
+
+
+def test_discover_github_workflows_node(monkeypatch):
+    def mock_get_repository_workflows(owner, repo):
+        assert owner == "openai"
+        assert repo == "gym"
+
+        return {
+            "status": "CONFIGURED",
+            "total_count": 1,
+            "workflows": [
+                {
+                    "id": 123,
+                    "name": "Python CI",
+                    "path": ".github/workflows/ci.yml",
+                }
+            ],
+        }
+
+    monkeypatch.setattr(
+        "ai_documentation_agent.nodes.get_repository_workflows",
+        mock_get_repository_workflows,
+    )
+
+    state = {
+        "repository_location": "https://github.com/openai/gym",
+    }
+
+    result = discover_github_workflows_node(state)
+
+    assert result["workflow_status"] == "CONFIGURED"
+    assert len(result["github_workflows"]) == 1
+    assert result["github_workflows"][0]["id"] == 123
+
+
+def test_discover_github_workflows_node_without_workflows(monkeypatch):
+    def mock_get_repository_workflows(owner, repo):
+        return {
+            "status": "NOT_CONFIGURED",
+            "total_count": 0,
+            "workflows": [],
+        }
+
+    monkeypatch.setattr(
+        "ai_documentation_agent.nodes.get_repository_workflows",
+        mock_get_repository_workflows,
+    )
+
+    state = {
+        "repository_location": "https://github.com/openai/gym",
+    }
+
+    result = discover_github_workflows_node(state)
+
+    assert result["workflow_status"] == "NOT_CONFIGURED"
+    assert result["github_workflows"] == []

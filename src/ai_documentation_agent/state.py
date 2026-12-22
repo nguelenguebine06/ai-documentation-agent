@@ -12,3 +12,5 @@ class AgentState(TypedDict):
     error_message: str | None
     approval_status: str
     workflow_metadata: list[dict]
+    github_workflows: list[dict]
+    selected_workflows: list[dict]

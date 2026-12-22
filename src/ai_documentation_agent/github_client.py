@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlparse
 
 import requests
 from dotenv import load_dotenv
@@ -57,3 +58,22 @@ def get_repository_workflows(owner: str, repo: str) -> dict:
         "total_count": total_count,
         "workflows": workflows,
     }
+
+
+def parse_github_url(repository_url: str) -> tuple[str, str]:
+    parsed_url = urlparse(repository_url)
+
+    if parsed_url.hostname != "github.com":
+        raise ValueError("The URL must point to github.com.")
+
+    path_parts = parsed_url.path.strip("/").split("/")
+
+    if len(path_parts) != 2 or not all(path_parts):
+        raise ValueError("Invalid GitHub repository URL.")
+
+    owner, repo = path_parts
+
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+
+    return owner, repo

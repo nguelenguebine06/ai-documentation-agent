@@ -3,7 +3,10 @@ from unittest.mock import Mock, patch
 import pytest
 import requests
 
-from ai_documentation_agent.github_client import get_repository_workflows
+from ai_documentation_agent.github_client import (
+    get_repository_workflows,
+    parse_github_url,
+)
 
 
 @patch("ai_documentation_agent.github_client.requests.get")
@@ -66,3 +69,22 @@ def test_get_repository_workflows_http_error(mock_get):
             "nguelenguebine06",
             "ai-documentation-agent",
         )
+
+
+def test_parse_github_url():
+    owner, repo = parse_github_url("https://github.com/openai/gym")
+
+    assert owner == "openai"
+    assert repo == "gym"
+
+
+def test_parse_github_url_with_git_extension():
+    owner, repo = parse_github_url("https://github.com/openai/gym.git")
+
+    assert owner == "openai"
+    assert repo == "gym"
+
+
+def test_parse_github_url_rejects_invalid_domain():
+    with pytest.raises(ValueError):
+        parse_github_url("https://gitlab.com/openai/gym")

@@ -81,3 +81,52 @@ def test_graph_execution_with_empty_repository_location():
     result = graph.invoke(initial_state, config=config)
 
     assert result["workflow_status"] == "scan_failed"
+
+
+def test_graph_execution_with_github_repository(monkeypatch):
+    def mock_discover_github_workflows_node(state):
+        return {
+            "github_workflows": [
+                {
+                    "id": 123,
+                    "name": "Python CI",
+                    "path": ".github/workflows/ci.yml",
+                }
+            ],
+            "workflow_status": "CONFIGURED",
+        }
+
+    monkeypatch.setattr(
+        "ai_documentation_agent.graph.discover_github_workflows_node",
+        mock_discover_github_workflows_node,
+    )
+
+    initial_state: AgentState = {
+        "repository_location": "https://github.com/openai/gym",
+        "source_type": "github",
+        "files": [],
+        "project_summary": None,
+        "analysis_approved": None,
+        "scan_status": "not_started",
+        "error_message": None,
+        "workflow_status": "not_started",
+        "approval_status": "pending",
+        "workflow_metadata": [],
+        "github_workflows": [],
+    }
+
+    graph = build_graph()
+
+    config = {
+        "configurable": {
+            "thread_id": "graph-test-github",
+        }
+    }
+
+    result = graph.invoke(initial_state, config=config)
+
+    assert result["workflow_status"] == "ready_for_analysis"
+    assert result["workflow_status"] != "scan_failed"
+    assert len(result["github_workflows"]) == 1
+    assert result["github_workflows"][0]["name"] == "Python CI"
+    assert result["workflow_status"] == "ready_for_analysis"

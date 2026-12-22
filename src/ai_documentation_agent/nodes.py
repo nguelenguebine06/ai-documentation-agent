@@ -2,6 +2,10 @@ from pathlib import Path
 
 from langgraph.types import interrupt
 
+from ai_documentation_agent.github_client import (
+    get_repository_workflows,
+    parse_github_url,
+)
 from ai_documentation_agent.repository import scan_repository
 from ai_documentation_agent.state import AgentState
 from ai_documentation_agent.workflow_analyzer import (
@@ -29,19 +33,25 @@ def prepare_scan(state: AgentState) -> dict[str, str | None]:
     }
 
 
+def route_after_prepare(state: AgentState) -> str:
+    if state["scan_status"] != "started":
+        return "error"
+
+    if state["source_type"] == "local":
+        return "local"
+
+    if state["source_type"] == "github":
+        return "github"
+
+    return "error"
+
+
 def mark_ready(state: AgentState) -> dict[str, str]:
     return {"workflow_status": "ready_for_analysis"}
 
 
 def handle_scan_error(state: AgentState) -> dict[str, str]:
     return {"workflow_status": "scan_failed"}
-
-
-def route_after_scan(state: AgentState) -> str:
-    if state["scan_status"] == "started":
-        return "success"
-
-    return "error"
 
 
 def request_approval(state: AgentState) -> dict[str, str]:
@@ -99,3 +109,16 @@ def analyze_workflows_node(state: AgentState) -> dict:
             workflow_metadata.append(metadata)
 
     return {"workflow_metadata": workflow_metadata}
+
+
+def discover_github_workflows_node(state: AgentState) -> dict:
+    repository_url = state["repository_location"]
+
+    owner, repo = parse_github_url(repository_url)
+
+    result = get_repository_workflows(owner, repo)
+
+    return {
+        "github_workflows": result["workflows"],
+        "workflow_status": result["status"],
+    }
