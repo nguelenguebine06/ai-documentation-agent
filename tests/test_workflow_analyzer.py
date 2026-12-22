@@ -2,6 +2,7 @@ import pytest
 import yaml
 
 from ai_documentation_agent.workflow_analyzer import (
+    associate_workflows,
     extract_workflow_metadata,
     parse_workflow_yaml,
 )
@@ -238,3 +239,84 @@ def test_extract_job_permissions():
         "contents": "write",
         "packages": "write",
     }
+
+
+def test_associate_workflows():
+    github_workflows = [
+        {
+            "id": 123,
+            "name": "Python CI",
+            "path": ".github/workflows/ci.yml",
+            "state": "active",
+        }
+    ]
+
+    workflow_metadata = [
+        {
+            "path": ".github/workflows/ci.yml",
+            "triggers": ["push", "workflow_dispatch"],
+            "jobs": [{"id": "test", "runner": "ubuntu-latest"}],
+        }
+    ]
+
+    result = associate_workflows(
+        github_workflows,
+        workflow_metadata,
+    )
+
+    assert len(result) == 1
+    assert result[0]["id"] == 123
+    assert result[0]["name"] == "Python CI"
+    assert result[0]["triggers"] == ["push", "workflow_dispatch"]
+    assert result[0]["jobs"][0]["runner"] == "ubuntu-latest"
+
+
+def test_associate_workflows_without_metadata():
+    github_workflows = [
+        {
+            "id": 456,
+            "name": "Deployment",
+            "path": ".github/workflows/deploy.yml",
+            "state": "active",
+        }
+    ]
+
+    result = associate_workflows(github_workflows, [])
+
+    assert len(result) == 1
+    assert result[0]["id"] == 456
+    assert result[0]["metadata_available"] is False
+    assert result[0]["triggers"] == []
+    assert result[0]["jobs"] == []
+
+
+def test_associate_workflows_with_partial_metadata():
+    github_workflows = [
+        {
+            "id": 123,
+            "name": "Python CI",
+            "path": ".github/workflows/ci.yml",
+        },
+        {
+            "id": 456,
+            "name": "Deployment",
+            "path": ".github/workflows/deploy.yml",
+        },
+    ]
+
+    workflow_metadata = [
+        {
+            "path": ".github/workflows/ci.yml",
+            "triggers": ["push"],
+            "jobs": [{"id": "test"}],
+        }
+    ]
+
+    result = associate_workflows(
+        github_workflows,
+        workflow_metadata,
+    )
+
+    assert len(result) == 2
+    assert result[0]["metadata_available"] is True
+    assert result[1]["metadata_available"] is False

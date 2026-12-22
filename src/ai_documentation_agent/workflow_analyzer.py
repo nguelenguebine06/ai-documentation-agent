@@ -87,3 +87,38 @@ def extract_workflow_metadata(workflow: dict) -> dict:
         "jobs": extracted_jobs,
         "permissions": permissions,
     }
+
+
+def associate_workflows(
+    github_workflows: list[dict],
+    workflow_metadata: list[dict],
+) -> list[dict]:
+
+    metadata_by_path = {item["path"]: item for item in workflow_metadata}
+
+    associated_workflows = []
+
+    for workflow in github_workflows:
+        metadata = metadata_by_path.get(workflow["path"])
+
+        if metadata is None:
+            associated_workflows.append(
+                {
+                    **workflow,
+                    "metadata_available": False,
+                    "triggers": [],
+                    "jobs": [],
+                    "permissions": {},
+                }
+            )
+            continue
+
+        associated_workflows.append(
+            {
+                **workflow,
+                **metadata,
+                "metadata_available": True,
+            }
+        )
+
+    return associated_workflows

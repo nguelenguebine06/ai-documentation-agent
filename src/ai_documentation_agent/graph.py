@@ -3,6 +3,7 @@ from langgraph.graph import END, START, StateGraph
 
 from ai_documentation_agent.nodes import (
     analyze_workflows_node,
+    associate_workflows_node,
     discover_github_workflows_node,
     handle_scan_error,
     mark_ready,
@@ -27,6 +28,10 @@ def build_graph():
         "discover_github_workflows",
         discover_github_workflows_node,
     )
+    builder.add_node(
+        "associate_workflows",
+        associate_workflows_node,
+    )
 
     builder.add_edge(START, "prepare_scan")
 
@@ -42,7 +47,11 @@ def build_graph():
 
     builder.add_edge("scan_repository", "analyze_workflows")
     builder.add_edge("analyze_workflows", "mark_ready")
-    builder.add_edge("discover_github_workflows", "mark_ready")
+    builder.add_edge(
+        "discover_github_workflows",
+        "associate_workflows",
+    )
+    builder.add_edge("associate_workflows", "mark_ready")
     builder.add_edge("mark_ready", "request_approval")
     builder.add_edge("request_approval", END)
 

@@ -14,3 +14,4 @@ class AgentState(TypedDict):
     workflow_metadata: list[dict]
     github_workflows: list[dict]
     selected_workflows: list[dict]
+    associated_workflows: list[dict]

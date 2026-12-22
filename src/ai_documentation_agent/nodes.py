@@ -9,6 +9,7 @@ from ai_documentation_agent.github_client import (
 from ai_documentation_agent.repository import scan_repository
 from ai_documentation_agent.state import AgentState
 from ai_documentation_agent.workflow_analyzer import (
+    associate_workflows,
     extract_workflow_metadata,
     parse_workflow_yaml,
 )
@@ -105,9 +106,9 @@ def analyze_workflows_node(state: AgentState) -> dict:
             workflow = parse_workflow_yaml(content)
 
             metadata = extract_workflow_metadata(workflow)
+            metadata["path"] = path.as_posix()
 
             workflow_metadata.append(metadata)
-
     return {"workflow_metadata": workflow_metadata}
 
 
@@ -122,3 +123,15 @@ def discover_github_workflows_node(state: AgentState) -> dict:
         "github_workflows": result["workflows"],
         "workflow_status": result["status"],
     }
+
+
+def associate_workflows_node(state: AgentState) -> dict:
+    github_workflows = state.get("github_workflows", [])
+    workflow_metadata = state.get("workflow_metadata", [])
+
+    associated_workflows = associate_workflows(
+        github_workflows,
+        workflow_metadata,
+    )
+
+    return {"associated_workflows": associated_workflows}

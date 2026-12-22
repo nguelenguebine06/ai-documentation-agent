@@ -1,5 +1,6 @@
 from ai_documentation_agent.nodes import (
     analyze_workflows_node,
+    associate_workflows_node,
     discover_github_workflows_node,
     prepare_scan,
     scan_repository_node,
@@ -91,6 +92,7 @@ jobs:
         "workflow_dispatch",
     ]
     assert result["workflow_metadata"][0]["jobs"][0]["commands"] == ["pytest"]
+    assert result["workflow_metadata"][0]["path"] == (".github/workflows/ci.yml")
 
 
 def test_discover_github_workflows_node(monkeypatch):
@@ -147,3 +149,29 @@ def test_discover_github_workflows_node_without_workflows(monkeypatch):
 
     assert result["workflow_status"] == "NOT_CONFIGURED"
     assert result["github_workflows"] == []
+
+
+def test_associate_workflows_node():
+    state = {
+        "github_workflows": [
+            {
+                "id": 123,
+                "name": "Python CI",
+                "path": ".github/workflows/ci.yml",
+            }
+        ],
+        "workflow_metadata": [
+            {
+                "path": ".github/workflows/ci.yml",
+                "triggers": ["push"],
+                "jobs": [{"id": "test"}],
+            }
+        ],
+    }
+
+    result = associate_workflows_node(state)
+
+    assert len(result["associated_workflows"]) == 1
+    assert result["associated_workflows"][0]["id"] == 123
+    assert result["associated_workflows"][0]["metadata_available"] is True
+    assert result["associated_workflows"][0]["triggers"] == ["push"]
