@@ -1,7 +1,13 @@
+from pathlib import Path
+
 from langgraph.types import interrupt
 
 from ai_documentation_agent.repository import scan_repository
 from ai_documentation_agent.state import AgentState
+from ai_documentation_agent.workflow_analyzer import (
+    extract_workflow_metadata,
+    parse_workflow_yaml,
+)
 
 
 def prepare_scan(state: AgentState) -> dict[str, str | None]:
@@ -65,3 +71,31 @@ def scan_repository_node(state: AgentState) -> dict:
         "scan_status": "completed",
         "error_message": None,
     }
+
+
+def analyze_workflows_node(state: AgentState) -> dict:
+    repository_path = Path(state["repository_location"])
+    files = state.get("files", [])
+
+    workflow_metadata = []
+
+    for file_path in files:
+        path = Path(file_path)
+
+        if (
+            len(path.parts) == 3
+            and path.parts[0] == ".github"
+            and path.parts[1] == "workflows"
+            and path.suffix.lower() in {".yml", ".yaml"}
+        ):
+            workflow_file = repository_path / path
+
+            content = workflow_file.read_text(encoding="utf-8")
+
+            workflow = parse_workflow_yaml(content)
+
+            metadata = extract_workflow_metadata(workflow)
+
+            workflow_metadata.append(metadata)
+
+    return {"workflow_metadata": workflow_metadata}

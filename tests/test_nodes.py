@@ -1,4 +1,8 @@
-from ai_documentation_agent.nodes import prepare_scan, scan_repository_node
+from ai_documentation_agent.nodes import (
+    analyze_workflows_node,
+    prepare_scan,
+    scan_repository_node,
+)
 from ai_documentation_agent.state import AgentState
 
 
@@ -47,3 +51,42 @@ def test_scan_repository_node_updates_state(tmp_path):
     assert result["files"] == ["README.md", "main.py"]
     assert result["scan_status"] == "completed"
     assert result["error_message"] is None
+
+
+def test_analyze_workflows_node(tmp_path):
+    workflow_directory = tmp_path / ".github" / "workflows"
+    workflow_directory.mkdir(parents=True)
+
+    workflow_file = workflow_directory / "ci.yml"
+    workflow_file.write_text(
+        """
+name: Python CI
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run tests
+        run: pytest
+""",
+        encoding="utf-8",
+    )
+
+    state = {
+        "repository_location": str(tmp_path),
+        "files": [".github/workflows/ci.yml"],
+    }
+
+    result = analyze_workflows_node(state)
+
+    assert len(result["workflow_metadata"]) == 1
+    assert result["workflow_metadata"][0]["name"] == "Python CI"
+    assert result["workflow_metadata"][0]["triggers"] == [
+        "push",
+        "workflow_dispatch",
+    ]
+    assert result["workflow_metadata"][0]["jobs"][0]["commands"] == ["pytest"]

@@ -2,6 +2,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from ai_documentation_agent.nodes import (
+    analyze_workflows_node,
     handle_scan_error,
     mark_ready,
     prepare_scan,
@@ -17,6 +18,7 @@ def build_graph():
 
     builder.add_node("prepare_scan", prepare_scan)
     builder.add_node("scan_repository", scan_repository_node)
+    builder.add_node("analyze_workflows", analyze_workflows_node)
     builder.add_node("mark_ready", mark_ready)
     builder.add_node("handle_scan_error", handle_scan_error)
     builder.add_node("request_approval", request_approval)
@@ -32,7 +34,8 @@ def build_graph():
         },
     )
 
-    builder.add_edge("scan_repository", "mark_ready")
+    builder.add_edge("scan_repository", "analyze_workflows")
+    builder.add_edge("analyze_workflows", "mark_ready")
     builder.add_edge("mark_ready", "request_approval")
     builder.add_edge("request_approval", END)
 

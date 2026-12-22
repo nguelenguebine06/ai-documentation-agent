@@ -9,6 +9,7 @@ source = { editable = "." }
 dependencies = [
     { name = "langgraph" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "requests" },
 ]
 
@@ -22,6 +23,7 @@ dev = [
 requires-dist = [
     { name = "langgraph", specifier = ">=1.3.2" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "requests", specifier = ">=2.34.2" },
 ]
 
