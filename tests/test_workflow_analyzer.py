@@ -133,6 +133,8 @@ def test_extract_workflow_jobs():
             ],
             "actions": [],
             "permissions": {},
+            "permissions_source": "workflow",
+            "effective_permissions": {},
         }
     ]
 
@@ -221,6 +223,10 @@ def test_extract_workflow_permissions():
 
 def test_extract_job_permissions():
     workflow = {
+        "permissions": {
+            "contents": "read",
+            "actions": "read",
+        },
         "jobs": {
             "publish": {
                 "runs-on": "ubuntu-latest",
@@ -239,7 +245,12 @@ def test_extract_job_permissions():
         "contents": "write",
         "packages": "write",
     }
+    assert result["jobs"][0]["permissions_source"] == "job"
 
+    assert result["jobs"][0]["effective_permissions"] == {
+        "contents": "write",
+        "packages": "write",
+    }
 
 def test_associate_workflows():
     github_workflows = [
@@ -320,3 +331,27 @@ def test_associate_workflows_with_partial_metadata():
     assert len(result) == 2
     assert result[0]["metadata_available"] is True
     assert result[1]["metadata_available"] is False
+
+def test_extract_job_inherits_workflow_permissions():
+    workflow = {
+        "permissions": {
+            "contents": "read",
+            "actions": "read",
+        },
+        "jobs": {
+            "test": {
+                "runs-on": "ubuntu-latest",
+                "steps": [],
+            }
+        },
+    }
+
+    result = extract_workflow_metadata(workflow)
+
+    job = result["jobs"][0]
+
+    assert job["permissions_source"] == "workflow"
+    assert job["effective_permissions"] == {
+        "contents": "read",
+        "actions": "read",
+    }

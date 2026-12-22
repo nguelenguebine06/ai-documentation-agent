@@ -58,7 +58,12 @@ def extract_workflow_metadata(workflow: dict) -> dict:
             self_hosted = False
 
         steps = job_config.get("steps", [])
-        job_permissions = job_config.get("permissions", {})
+        if "permissions" in job_config:
+            permissions_source = "job"
+            effective_permissions = job_config["permissions"]
+        else:
+            permissions_source = "workflow"
+            effective_permissions = permissions
         commands = []
         actions = []
 
@@ -77,7 +82,9 @@ def extract_workflow_metadata(workflow: dict) -> dict:
                 "self_hosted": self_hosted,
                 "commands": commands,
                 "actions": actions,
-                "permissions": job_permissions,
+                "permissions": job_config.get("permissions", {}),
+                "permissions_source": permissions_source,
+                "effective_permissions": effective_permissions,
             }
         )
 
